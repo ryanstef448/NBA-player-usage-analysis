@@ -1,0 +1,89 @@
+---
+title: "preliminary EDA"
+author: "Ryan Stefanic"
+date: "4/17/24"
+output: pdf_document
+geometry: left=0.5in,right=0.5in,top=0.5in,bottom=0.5in
+urlcolor: blue
+---
+
+```{r setupFiles, include = FALSE}
+# This template file is based off of a template created by Alex Hayes
+# https://github.com/alexpghayes/rmarkdown_homework_template
+
+# Setting Document Options
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center"
+)
+```
+```{r load-packages, include=FALSE}
+library(ggplot2)
+library(janitor)
+library(dplyr)
+library(esquisse)
+library(dcData)
+library(lubridate)
+```
+
+```{r}
+source1 <- read.csv("Seasons_Stats.csv") # Primary Data
+source2 <- read.csv("Players.csv") # Secondary Data
+```
+
+### Research Question:
+Do statistics like points and efficiency affect how many minutes players get per game?
+
+#### Information about the data sources:
+
+* My primary data source is a table showing statistics for NBA players over the regular season for over 60 years, the other source is contains basic information about all the players in the primary source including height and weight.
+* I got both sources from kaggle
+* The data sources are collected and maintained by the NBA
+* They were collected throughout the NBA regular season for their respective years
+* A case in each data source represents a player and the team they played for in a season. There are multiple cases for a player in a season as players can play for multiple teams in a season. There are  24690 cases in my primary data source. The case in the second data source simply represents a player that has played in the NBA there are 3921 cases.
+
+```{r}
+nrow(source1)
+```
+
+* Some variables I plan to use from the primary data source include Per which is minutes per game, games played, FG%, 3pt%, and ppg. From my second data source I plan to use height and weight.
+```{r}
+colnames(source1)
+```
+
+
+
+### Explore intuition
+
+```{r}
+source1mpg <-  source1 %>% mutate(mpg = MP/G)  %>% group_by(Player)
+```
+
+```{r}
+source1mpg %>%
+ggplot(aes(x = TS., y = mpg)) +
+  geom_line() +   # Add a line
+  labs(x = "True Shooting %", y = "Minutes Per Game") +  # Add labels
+  theme_minimal()
+```
+
+```{r}
+source1 %>% group_by(Player) %>%
+ggplot(aes(x = FG., y = USG.)) +
+  geom_line() +   # Add a line
+  labs(x = "Shooting %", y = "Usage rate") +  # Add labels
+  theme_minimal()
+```
+```{r}
+summary(source1mpg)
+```
+
+* Examining these basic graphs I see some correlation between how efficient players are how how many minutes they are getting. I can also see that many variables play a factor in how many minutes players are getting. Usage rate is another variable I want to incorporate into this project as it is similar to minutes in that it measures how much a player is being used.
+
+* My plan going forward for addressing the research question is to first chose a more modern part of the data I want to use for my project. This source contains a lot of old data that I don't want to use. 
+
+* I want to find the variables that most effect how much a player is getting used in games. My plan is to test different variables and find groupings of variables that can help answer my research question. Variables like efficiency and and Win shares are a few that I predict will have a large effect.
+
+

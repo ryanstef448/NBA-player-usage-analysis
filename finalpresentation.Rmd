@@ -1,0 +1,63 @@
+---
+title: "Final Presentation"
+author: "Ryan Stefanic"
+date: "4/23/24"
+output: pdf_document
+geometry: left=0.5in,right=0.5in,top=0.5in,bottom=0.5in
+urlcolor: blue
+---
+
+```{r setupFiles, include = FALSE}
+# This template file is based off of a template created by Alex Hayes
+# https://github.com/alexpghayes/rmarkdown_homework_template
+
+# Setting Document Options
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center"
+)
+```
+```{r load-packages, include=FALSE}
+library(ggplot2)
+library(janitor)
+library(dplyr)
+library(esquisse)
+library(dcData)
+library(lubridate)
+```
+
+```{r}
+source1 <- read.csv("Seasons_Stats.csv") # Primary Data
+source2 <- read.csv("Players.csv") # Secondary Data
+```
+
+### Research Question:
+What metrics or variables, are most relevant to how much an NBA player gets used in games?
+
+```{r}
+source1 <- tail(source1, n = 10220)
+```
+
+```{r}
+source1mpg <-  source1 %>% mutate(mpg = MP/G)  %>% group_by(Player)
+colnames(source1mpg)
+```
+
+```{r}
+source1mpg %>%
+  ggplot(aes(x = WS, y = mpg)) +
+  geom_point() +   # Change to scatter plot
+  labs(x = "Win Shares", y = "Minutes Per Game") +  # Add labels
+  theme_minimal()
+```
+
+### Key Takeaway:
+In my project I found many variables that were relevant to how much a played was getting utilized. Win shares was the variable that I found most affects how much a player gets utilized in an NBA game. Win shares is a statistic that measures how much a player contributes to a teams wins. With win shares being a state that measures how much a player contributes to wins it makes sense that players with more win shares will get used more during games.
+
+### Challenge Encountered:
+Data wrangling was the biggest challenge for me for this project. My main data set had over 25,000 cases ranging all the way back to players in the 50s. Many advanced statistics that I found were highly relevant to my project were not tracked until recently so I had to find a year that I would cut my data off at. I decided to only use all the data back to 2000 as it was still a thousands of cases, and all the variables had proper values. 
+
+
+

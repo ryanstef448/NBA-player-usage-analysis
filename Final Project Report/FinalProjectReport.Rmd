@@ -1,0 +1,173 @@
+---
+title: "Final Project Report"
+author: "Ryan Stefanic"
+date: "4/28/24"
+output: pdf_document
+geometry: left=0.5in,right=0.5in,top=0.5in,bottom=0.5in
+urlcolor: blue
+---
+
+```{r setupFiles, include = FALSE}
+# This template file is based off of a template created by Alex Hayes
+# https://github.com/alexpghayes/rmarkdown_homework_template
+
+# Setting Document Options
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center"
+)
+```
+```{r load-packages, include=FALSE}
+library(ggplot2)
+library(janitor)
+library(dplyr)
+library(esquisse)
+library(dcData)
+library(lubridate)
+```
+
+## Research Question:
+What metrics or variables, are most relevant to how much an NBA player gets utilized in games?
+
+This topic is very interesting to investigate as NBA basketball has become very statistically focused as of recently. Coaches are the ones deciding the lineups, how many minutes players get, and which player they want to have the ball the majority of the time. While we don't know if coaches are specifically using these statistics to determine how much they utilize a player, investigating the statistics can still give us insight into the strategies coaches employ when making these decisions. Studying these metrics can help teams optimize player, and team performance, improve team dynamics, improve their chances of success on the court.
+
+## Data Access 
+
+```{r}
+Stats <- read.csv("Seasons_Stats.csv") # Primary Data
+Players <- read.csv("Players.csv") # Secondary Data
+```
+
+### Inspecting imported data
+
+```{r}
+# Main Data Source
+names(Stats)
+tail(Stats, n = 10)
+```
+
+```{r}
+# Secondary Data Source
+names(Players)
+str(Players)
+```
+
+
+## Data Wrangling
+
+```{r}
+# Filter main data by all cases in the year 2000 and after
+PlayerStats <-
+  Stats %>%
+  filter(Year >= 2000) %>% 
+  select(-blanl, -blank2)
+
+# Combine two data frames using inner join
+CombinedTable <-
+  PlayerStats %>%
+  inner_join(Players, by = "Player")
+```
+
+```{r}
+# Create a function to split variables into groups representing different ranges of values
+split_variable_into_groups <- function(data, variable, start, end, interval) {
+  breaks <- seq(start, end, by = interval)
+  labels <- paste0(breaks[-length(breaks)], "-", breaks[-1])
+  
+  data %>%
+    mutate(groupings = cut({{variable}}, breaks = breaks, labels = labels))
+}
+```
+
+```{r}
+# Using mutate to create a new variable for minutes per game
+PlayerStatsMPG <-  CombinedTable %>% 
+  mutate(mpg = MP/G)  %>% 
+  group_by(Player)
+```
+
+```{r}
+# Create glyph ready data for bar chart
+AgeGroupData <- split_variable_into_groups(CombinedTable, Age, 19, 40, 4)
+
+# group data frame by age groups, and find the mean usage rate for each age group
+AgeGroupDataMean <-
+  AgeGroupData %>% 
+  filter(groupings != "NA") %>% 
+  group_by(groupings) %>% 
+  summarise(avg_usage_rate = mean(USG., na.rm = TRUE))  
+```
+
+```{r}
+#Create glyph ready data to use three variables in a scatter plot
+HeightGroupData <- 
+  split_variable_into_groups(PlayerStatsMPG, height, 170, 230, 10) %>% 
+  filter(groupings != "NA")
+
+```
+
+```{r}
+# Create glyph ready data for density plot with player origin
+PlayersOrigin <-
+  PlayerStatsMPG %>%
+  filter(birth_state != "NA") %>%
+  # Use state.name vector to compare to see if the player origin is a U.S state.
+  mutate(origin = ifelse(birth_state %in% state.name, "USA", "International"))
+```
+
+## Visualizations
+
+
+```{r}
+PlayerStatsMPG %>%
+  ggplot(aes(x = WS, y = mpg)) +
+  geom_point() +
+  geom_smooth(color = "red", size = 2, method="auto",se=TRUE) + 
+  labs(title = "Analyzing the Correlation Between Win Shares and Minutes Per Game", x = "Win Shares", y = "Minutes Per Game") +  
+  theme_minimal()
+```
+This graph compares the variables win shares on the x axis and minutes per game on the y axis. Minutes per game is a variable I created by dividing minutes by games, and it is being used to measure how much a player is being utilized. The variable win shares is an advanced statistic that measures how much a player contributes to their teams wins. I used a scatter plot with a trend line, as to easily analyze the correlation between the variables. As seen on the graph win shares are highly correlated with minutes per game, with players with more win shares are getting more minutes.
+
+```{r}
+  ggplot(AgeGroupDataMean, aes(x = groupings, y = avg_usage_rate)) +
+    geom_bar(stat = "identity", fill = "skyblue", color = "black") +
+    labs(title = "Average Usage Rate by Age Group",x = "Age Group (years)", y = "Average Usage Rate (%)") +
+    theme_minimal()
+```
+This graph is a bar chart that shows the average usage rate for specific age ranges. Usage rate is a measurement for how much a player gets used when on the court. As the age range increases there is a steady decline in usage rate of players in that age range.  
+
+```{r}
+HeightGroupData %>%
+  filter(BPM >= -10 & BPM <= 10) %>%
+  ggplot(aes(x = BPM, y = mpg, color = groupings)) +
+  geom_point() +
+  geom_smooth(method="auto",se=TRUE) + 
+  labs(x = "Box Plus Minus", y = "Minutes Per Game", title = "Relationship Between Box-Plus-Minus and Minutes Per Game Across Player Heights") +
+  scale_color_discrete(name = "Height Ranges (cm)") +
+  theme_minimal()
+```
+This graph shows a scatter plot that compares a players box-plus-minus on the x axis to their minutes per game on the y axis. Box-plus-minus is an advanced statistic that is used to measure how well a team is doing while a specific player is on the floor. For example, if your team scored 5 more points then the other team while you were on the court your box-plus-minus would be +5. In addition the points are grouped by specific ranges of height. There is a line of best fit for each age range. There is a correlation between box-plus-minus, and minutes per game, with players with a better box-plus-minus, getting more minutes. Height also is correlated with minutes per game, with players getting slightly less minutes as they get taller.
+
+```{r}
+PlayersOrigin %>%
+ ggplot(aes(x = mpg)) +
+ geom_density(alpha = 0.3, fill = "skyblue") +
+ labs(x = "Minutes Per Game", y = "Density", title = "Minutes Per game Density plot, International vs USA") +
+ facet_wrap(~origin, dir = "h", strip.position = "top") 
+```
+This graph shows density plots of minutes per game for international players, and players from the U.S. There is no discernible difference between how many minutes coaches give to the international players vs their players from the USA.
+
+### Results and conclusions
+
+  In my project, I found many variables that were highly relevant to a player's utilization. The variables I used to measure this were usage rate, which quantifies how much a player gets used on the court, and minutes per game.
+  Advanced statistics like win shares and box-plus-minus were found to be the most correlated with these variables. Win shares measure a player's contribution to a team's victories, while box plus-minus assesses how well a team performs when they are on the court. Players with higher win shares and box plus-minus correlated with receiving more minutes. These statistics being so relevant to my research question makes sense, as they were specifically designed to gauge a player's performance.
+  Among the other variables I analyzed were age, height, and player origin. Age was found to significantly affect a player's utilization. Given the physical demands of basketball, coaches tend to use older players less to ensure their health. This trend aligns with the observed decrease in usage rate for players in older age brackets. Height exhibited a slight correlation with minutes per game. As players grew taller, their minutes per game decreased. This phenomenon is attributed to the fact that taller players often face greater challenges in terms of running up and down the court, and typically have lower stamina compared to their smaller counterparts.
+  Additionally, I examined whether a player's international status or nationality influenced a coach's utilization of them. However, no discernible difference was observed between the two groups.
+
+### Challenges Encountered:
+One of the challenges for me working on this project was cleaning my data sets. My main data set had over 25,000 cases ranging back to players in the 50s. Many of the advanced statistics that were highly relevant to my research question were not tracked until recently so using statistics for players many decades ago proved to be difficult. I decided to only use all the data back to 2000 as it was still thousands of cases, and all the variables had proper values. Another challenge I faced was splitting variables into groups. I wanted to edit variables like age and height so different ranges of values would be their group making the variable more usable. I found doing this multiple times difficult and meticulous. To solve this issue I created a function to split the variable up by an interval that was an argument of the function.
+
+
+
